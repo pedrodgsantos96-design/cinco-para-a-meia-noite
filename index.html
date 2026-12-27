@@ -18,7 +18,7 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: #05040c; color: #f4f0ff; font-family: Palatino, "Palatino Linotype", Georgia, serif; overscroll-behavior: none; touch-action: none; }
 body { position: fixed; inset: 0; }
 canvas { display: block; outline: none; touch-action: none; }
-#regua { position: fixed; visibility: hidden; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+#regua { position: fixed; visibility: hidden; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
 .capa { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; background: radial-gradient(ellipse at 50% 35%, #1d1838, #05040c 70%); padding: 16px calc(20px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left)); }
 .capa[hidden] { display: none; }
 .capa img { width: 76px; height: 76px; border-radius: 17px; image-rendering: pixelated; }
@@ -28,9 +28,10 @@ p { margin: 0; max-width: 30em; font-size: 16px; line-height: 1.4; color: #cfc6e
 #barra i { display: block; width: 0; height: 100%; background: #d9405a; }
 button { font: inherit; font-size: 20px; color: #fff; background: #b52f49; border: 0; border-radius: 24px; padding: 11px 38px; }
 b { color: #fff; font-weight: 600; }
-#deitar { z-index: 5; display: none; }
-#deitar svg { width: 92px; }
-@media (pointer: coarse) and (orientation: portrait) { #deitar { display: flex; } }
+#deite { display: none; }
+/* com o celular em pé (ou a rotação travada), o jogo aparece já deitado */
+.virado #deite { display: block; }
+.virado canvas { position: absolute !important; top: 0 !important; left: 100% !important; transform-origin: 0 0; transform: rotate(90deg); }
 </style>
 
 </head>
@@ -44,13 +45,8 @@ b { color: #fff; font-weight: 600; }
 	<p id="recado">Carregando...</p>
 	<div id="barra"><i></i></div>
 	<button id="jogar" hidden>Jogar</button>
+	<p id="deite">Depois de tocar em <b>Jogar</b>, deite o celular com o topo para a esquerda. Funciona até com a rotação travada.</p>
 	<p id="dica" hidden>Para jogar em tela cheia, antes de começar toque em <b>Compartilhar</b> e em <b>Adicionar à Tela de Início</b>. Depois abra pelo ícone.</p>
-</div>
-
-<div class="capa" id="deitar">
-	<svg viewBox="0 0 100 100" fill="none" stroke="#f4f0ff" stroke-width="3"><rect x="34" y="14" width="32" height="58" rx="6" opacity=".35"/><rect x="21" y="38" width="58" height="32" rx="6" fill="#1d1838"/><path d="M76 16c8 3 12 9 13 16m-5-4 5 5 4-6" stroke="#d9405a"/></svg>
-	<h1>Deite o celular</h1>
-	<p>Se a tela não virar, desligue a trava de rotação na Central de Controle.</p>
 </div>
 
 <script>
@@ -82,8 +78,21 @@ const acorda = () => { for (const c of contextos) if (c.state !== 'running' && c
 for (const t of ['touchend', 'click', 'keydown']) window.addEventListener(t, () => { acorda(); fica(); }, true);
 
 // ---------------------------------------------------------------- celular
+const dedo = matchMedia('(pointer: coarse)');
+window.virado = () => dedo.matches && innerHeight > innerWidth;  // tools/deita.py faz o motor usar estas duas
+window.tela = () => {
+	const v = virado();
+	document.documentElement.classList.toggle('virado', v);
+	return v ? [innerHeight, innerWidth] : [innerWidth, innerHeight];
+};
+window.addEventListener('resize', tela);
+tela();
 window.recuos = () => {  // o recorte da câmera, em pontos de verdade da tela
 	const e = getComputedStyle(document.getElementById('regua'));
+	if (virado()) {  // o topo do celular é a esquerda do jogo
+		const r = Math.max(parseFloat(e.paddingTop), parseFloat(e.paddingBottom)) * devicePixelRatio;
+		return r + ' ' + r;
+	}
 	return parseFloat(e.paddingLeft) * devicePixelRatio + ' ' + parseFloat(e.paddingRight) * devicePixelRatio;
 };
 for (const t of ['gesturestart', 'dblclick', 'contextmenu']) document.addEventListener(t, e => e.preventDefault());
@@ -103,10 +112,10 @@ document.addEventListener('visibilitychange', () => {
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('guarda.js').catch(() => {});
 try { navigator.storage.persist(); } catch (e) {}
 </script>
-<script src="jogo-1.js"></script>
+<script src="jogo-2.js"></script>
 <script>
 const $ = q => document.querySelector(q);
-const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"jogo-1","experimentalVK":false,"fileSizes":{"jogo-1.pck":42119100,"jogo-1.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"jogo-2","experimentalVK":false,"fileSizes":{"jogo-2.pck":42119068,"jogo-2.wasm":32012415},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const pacote = CONFIG.mainPack || CONFIG.executable + '.pck';
 const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const instalado = navigator.standalone || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;

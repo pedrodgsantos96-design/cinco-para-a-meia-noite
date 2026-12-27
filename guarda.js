@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho: da segunda vez abre rápido e até sem internet.
 // Os arquivos grandes levam a versão no nome, então nunca se misturam com os de outra versão.
-const GAVETA = 'cinco-1';
+const GAVETA = 'cinco-2';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
 	.then(todas => Promise.all(todas.filter(g => g.startsWith('cinco-') && g !== GAVETA).map(g => caches.delete(g))))
